@@ -3,5 +3,4 @@ kind: Kustomization
 
 resources:
   - metallb/ ## TBD
-  - nginx-ingress/ ## TBD
   - apps/

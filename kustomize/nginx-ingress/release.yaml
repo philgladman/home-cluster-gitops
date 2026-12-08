@@ -15,6 +15,24 @@ metadata:
   namespace: default
 automountServiceAccountToken: true
 ---
+# Source: nginx-ingress-chart/charts/ingress-nginx/templates/controller-configmap-tcp.yaml
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  labels:
+    helm.sh/chart: ingress-nginx-4.9.1
+    app.kubernetes.io/name: ingress-nginx
+    app.kubernetes.io/instance: nginx-ingress
+    app.kubernetes.io/version: "1.9.6"
+    app.kubernetes.io/part-of: ingress-nginx
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: controller
+  name: nginx-ingress-ingress-nginx-tcp
+  namespace: default
+data: 
+  "139": samba/samba:139
+  "445": samba/samba:445
+---
 # Source: nginx-ingress-chart/charts/ingress-nginx/templates/controller-configmap.yaml
 apiVersion: v1
 kind: ConfigMap
@@ -30,7 +48,7 @@ metadata:
   name: nginx-ingress-ingress-nginx-controller
   namespace: default
 data:
-  allow-snippet-annotations: "true"
+  allow-snippet-annotations: "false"
 ---
 # Source: nginx-ingress-chart/charts/ingress-nginx/templates/clusterrole.yaml
 apiVersion: rbac.authorization.k8s.io/v1
@@ -311,14 +329,22 @@ spec:
       protocol: TCP
       targetPort: https
       appProtocol: https
+    - name: 139-tcp
+      port: 139
+      protocol: TCP
+      targetPort: 139-tcp
+    - name: 445-tcp
+      port: 445
+      protocol: TCP
+      targetPort: 445-tcp
   selector:
     app.kubernetes.io/name: ingress-nginx
     app.kubernetes.io/instance: nginx-ingress
     app.kubernetes.io/component: controller
 ---
-# Source: nginx-ingress-chart/charts/ingress-nginx/templates/controller-daemonset.yaml
+# Source: nginx-ingress-chart/charts/ingress-nginx/templates/controller-deployment.yaml
 apiVersion: apps/v1
-kind: DaemonSet
+kind: Deployment
 metadata:
   labels:
     helm.sh/chart: ingress-nginx-4.9.1
@@ -336,6 +362,7 @@ spec:
       app.kubernetes.io/name: ingress-nginx
       app.kubernetes.io/instance: nginx-ingress
       app.kubernetes.io/component: controller
+  replicas: 1
   revisionHistoryLimit: 10
   minReadySeconds: 0
   template:
@@ -352,7 +379,7 @@ spec:
       dnsPolicy: ClusterFirst
       containers:
         - name: controller
-          image: registry.k8s.io/ingress-nginx/controller:v1.5.1@sha256:4ba73c697770664c1e00e9f968de14e08f606ff961c76e5d7033a4a9c593c629
+          image: registry.k8s.io/ingress-nginx/controller:v1.9.6@sha256:1405cc613bd95b2c6edd8b2a152510ae91c7e62aea4698500d23b2145960ab9c
           imagePullPolicy: IfNotPresent
           lifecycle: 
             preStop:
@@ -366,13 +393,14 @@ spec:
             - --controller-class=k8s.io/ingress-nginx
             - --ingress-class=nginx
             - --configmap=$(POD_NAMESPACE)/nginx-ingress-ingress-nginx-controller
+            - --tcp-services-configmap=$(POD_NAMESPACE)/nginx-ingress-ingress-nginx-tcp
             - --validating-webhook=:8443
             - --validating-webhook-certificate=/usr/local/certificates/cert
             - --validating-webhook-key=/usr/local/certificates/key
           securityContext: 
             runAsNonRoot: true
             runAsUser: 101
-            allowPrivilegeEscalation: true
+            allowPrivilegeEscalation: false
             seccompProfile: 
               type: RuntimeDefault
             capabilities:
@@ -421,6 +449,12 @@ spec:
               protocol: TCP
             - name: webhook
               containerPort: 8443
+              protocol: TCP
+            - name: 139-tcp
+              containerPort: 139
+              protocol: TCP
+            - name: 445-tcp
+              containerPort: 445
               protocol: TCP
           volumeMounts:
             - name: webhook-cert
@@ -648,7 +682,7 @@ spec:
     spec:
       containers:
         - name: create
-          image: registry.k8s.io/ingress-nginx/kube-webhook-certgen:v20220916-gd32f8c343@sha256:39c5b2e3310dc4264d638ad28d9d1d96c4cbb2b2dcfb52368fe4e3c63f61e10f
+          image: registry.k8s.io/ingress-nginx/kube-webhook-certgen:v20231226-1a7112e06@sha256:25d6a5f11211cc5c3f9f2bf552b585374af287b4debf693cacbe2da47daa5084
           imagePullPolicy: IfNotPresent
           args:
             - create
@@ -674,10 +708,6 @@ spec:
       serviceAccountName: nginx-ingress-ingress-nginx-admission
       nodeSelector: 
         kubernetes.io/os: linux
-      securityContext: 
-        fsGroup: 2000
-        runAsNonRoot: true
-        runAsUser: 2000
 ---
 # Source: nginx-ingress-chart/charts/ingress-nginx/templates/admission-webhooks/job-patch/job-patchWebhook.yaml
 apiVersion: batch/v1
@@ -711,7 +741,7 @@ spec:
     spec:
       containers:
         - name: patch
-          image: registry.k8s.io/ingress-nginx/kube-webhook-certgen:v20220916-gd32f8c343@sha256:39c5b2e3310dc4264d638ad28d9d1d96c4cbb2b2dcfb52368fe4e3c63f61e10f
+          image: registry.k8s.io/ingress-nginx/kube-webhook-certgen:v20231226-1a7112e06@sha256:25d6a5f11211cc5c3f9f2bf552b585374af287b4debf693cacbe2da47daa5084
           imagePullPolicy: IfNotPresent
           args:
             - patch
@@ -739,7 +769,3 @@ spec:
       serviceAccountName: nginx-ingress-ingress-nginx-admission
       nodeSelector: 
         kubernetes.io/os: linux
-      securityContext: 
-        fsGroup: 2000
-        runAsNonRoot: true
-        runAsUser: 2000
