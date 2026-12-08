@@ -1,0 +1,32 @@
+# Decrypted secrets. Commit only the SOPS-encrypted *.enc.yaml files.
+*.dec.yaml
+*.dec.yml
+*.unencrypted.yaml
+*.decrypted.yaml
+*.plain.yaml
+
+# Local kubeconfig and the k3s node token
+kubeconfig
+*.kubeconfig
+node-token
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Private keys
+*.pem
+*.key
+id_rsa
+id_ed25519
+
+# Ansible
+*.retry
+
+# Editors and OS files
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
