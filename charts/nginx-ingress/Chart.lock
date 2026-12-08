@@ -1,0 +1,6 @@
+dependencies:
+- name: ingress-nginx
+  repository: https://kubernetes.github.io/ingress-nginx
+  version: 4.9.1
+digest: sha256:dd3a4fcc136824a7490d23e285d1f09a32fb219aa24e7af5ebf9ddc994b74cc0
+generated: "2024-02-03T15:21:29.33302-05:00"

@@ -1,0 +1,11 @@
+apiVersion: v2
+name: argo-cd-chart
+version: 0.1.0
+appVersion: 0.1.1
+kubeVersion: '>=1.16.0-0'
+description: Argo-CD
+dependencies:
+  - name: "argo-cd"
+    version: "10.20.4"
+    # https://github.com/argoproj/argo-helm/tree/main/charts/argo-cd
+    repository: "https://argoproj.github.io/argo-helm"

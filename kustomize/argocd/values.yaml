@@ -1,0 +1,46 @@
+argo-cd:
+  configs:
+    params:
+      server.insecure: true
+    cm:
+      kustomize.buildOptions: --enable-alpha-plugins --enable-exec
+  repoServer:
+    env:
+    - name: XDG_CONFIG_HOME
+      value: /.config
+    initContainers:
+    - name: install-ksops
+      image: viaductoss/ksops:v4.5.1
+      command: ["/usr/local/bin/ksops", "install", "/custom-tools"]
+      volumeMounts:
+        - mountPath: /custom-tools
+          name: custom-tools
+    - name: import-gpg-key
+      image: quay.io/argoproj/argocd:v3.6.4
+      command: ["gpg", "--import", "/sops-gpg/sops.asc"]
+      env:
+      - name: GNUPGHOME
+        value: /gnupg-home/.gnupg
+      volumeMounts:
+      - mountPath: /sops-gpg
+        name: sops-gpg
+      - mountPath: /gnupg-home
+        name: gnupg-home
+    volumeMounts:
+    - mountPath: /home/argocd/.gnupg
+      name: gnupg-home
+      subPath: .gnupg
+    - mountPath: /usr/local/bin/ksops
+      name: custom-tools
+      subPath: ksops
+    - mountPath: /.config/kustomize/plugin/viaduct.ai/v1/ksops/ksops
+      name: custom-tools
+      subPath: ksops
+    volumes:
+    - name: custom-tools
+      emptyDir: {}
+    - name: gnupg-home
+      emptyDir: {}
+    - name: sops-gpg
+      secret:
+        secretName: sops-gpg

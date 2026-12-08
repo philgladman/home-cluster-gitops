@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: samba
+
+generatorOptions:
+  disableNameSuffixHash: true
+
+resources:
+  - namespace.yaml
+  - smb-conf-cm.yaml
+  # - storageClass.yaml
+  - persistentVolume.yaml
+  - persistentVolumeClaim.yaml
+  - deployment.yaml
+  - service.yaml
+
+generators:
+  - secret-generator.yaml

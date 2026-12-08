@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: pihole
+  name: pihole-ui-svc
+spec:
+  selector:
+    app: pihole
+  type: ClusterIP
+  ports:
+  - port: 8082
+    protocol: TCP
+    targetPort: 80
+    name: pihole-ui
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: pihole
+  name: pihole-dns-svc
+spec:
+  selector:
+    app: pihole
+  type: ClusterIP
+  clusterIP: 10.43.0.30
+  ports:
+    - name: 53-tcp
+      port: 53
+      targetPort: 53
+      protocol: TCP
+    - name: 53-udp
+      port: 53
+      targetPort: 53
+      protocol: UDP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: pihole
+  name: pihole-dns-udp
+  annotations:
+    metallb.universe.tf/allow-shared-ip: 10.88.0.202
+spec:
+  selector:
+    app: pihole
+  ports:
+    - name: 53-udp
+      port: 53
+      targetPort: 53
+      protocol: UDP
+  externalTrafficPolicy: Local
+  type: LoadBalancer
+status:
+  loadBalancer:
+    ingress:
+    - ip: 10.88.0.202
+---
+apiVersion: v1
+kind: Service
+metadata:
+  labels:
+    app: pihole
+  name: pihole-dns-tcp
+  annotations:
+    metallb.universe.tf/allow-shared-ip: 10.88.0.202
+spec:
+  selector:
+    app: pihole
+  ports:
+    - name: 53-tcp
+      port: 53
+      targetPort: 53
+      protocol: TCP
+  externalTrafficPolicy: Local
+  type: LoadBalancer
+status:
+  loadBalancer:
+    ingress:
+    - ip: 10.88.0.202
