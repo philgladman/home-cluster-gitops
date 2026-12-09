@@ -7,8 +7,8 @@ spec:
   project: default
 
   source:
-    repoURL: https://github.com/philgladman/home-rpi-ArgoCD-stack.git
-    targetRevision: single-node-amd
+    repoURL: https://github.com/philgladman/home-cluster-gitops.git
+    targetRevision: main
     path: kustomize/nfs-driver
   destination: 
     server: https://kubernetes.default.svc
