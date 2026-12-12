@@ -1,10 +1,10 @@
 # home-cluster-gitops
 
-GitOps repo for the single-node amd64 k3s server. It combines the k3s and MetalLB bootstrap from [home-rpi-k3s-cluster](https://github.com/philgladman/home-rpi-k3s-cluster) with the Argo CD apps from [home-rpi-ArgoCD-stack](https://github.com/philgladman/home-rpi-ArgoCD-stack).
+This repository defines the bootstrap and application configuration for a single-node amd64 k3s home server.
 
 The server is Ubuntu 24.04 at `10.88.0.200`. k3s runs with Traefik and the built-in service load balancer disabled. MetalLB hands out the LAN addresses. Argo CD deploys the apps.
 
-Argo CD is not reading this repo yet. `master-app` and the child Applications still use `https://github.com/philgladman/home-rpi-ArgoCD-stack.git` at `single-node-amd`. Leave those values until the cutover to this repo.
+The `master-app` and child Application manifests use `https://github.com/philgladman/home-cluster-gitops.git` at `main`.
 
 ## Layout
 
@@ -13,13 +13,13 @@ Argo CD is not reading this repo yet. `master-app` and the child Applications st
 - `kustomize/argocd/` is the Argo CD install, including KSOPS. It is applied with kubectl.
 - `kustomize/apps/` is `master-app` and the child Applications.
 - `kustomize/metallb/` is MetalLB v0.16.2 and the pool `10.88.0.201-10.88.0.210`.
-- `kustomize/nginx-ingress/` is the ingress-nginx install that Argo CD manages, controller v1.9.6.
+- `kustomize/nginx-ingress/` defines the ingress-nginx Deployment managed by Argo CD, with controller v1.15.1.
 - The other `kustomize/` folders are the apps: `pihole`, `samba`, `wireguard`, `monitoring`, `mattermost`, and `nfs-driver`.
 - `.sops.yaml` is the SOPS rule for the encrypted secrets.
 
 ## Step 1.) - Install k3s
 
-- This node is the single amd64 server, not a Raspberry Pi. Ubuntu 24.04 is already installed.
+- Install k3s on the amd64 server after Ubuntu 24.04 is ready.
 - Install k3s without Traefik and without the built-in service load balancer. Pin the version you intend to run:
 
 ```bash
@@ -54,8 +54,7 @@ kubectl apply -k kustomize/metallb/.
 
 ## Step 3.) - ingress-nginx
 
-- Do not install ingress-nginx by hand, and do not use the old bootstrap copy. That copy was controller v1.5.1 running as a DaemonSet.
-- Argo CD deploys `kustomize/nginx-ingress`. That install is controller v1.9.6, a Deployment, with snippet annotations off.
+- Let Argo CD deploy `kustomize/nginx-ingress`. The overlay runs controller v1.15.1 as a Deployment with snippet annotations disabled.
 - Samba is reached through ingress-nginx on TCP ports 139 and 445.
 - ingress-nginx stays until it is replaced by Istio ambient mode in this repo.
 
@@ -78,8 +77,6 @@ kubectl apply -k kustomize/metallb/.
 - Confirm systemd-resolved is no longer using port 53: `sudo lsof -i :53`.
 
 ## Step 6.) - Clone this repo
-
-- Clone this repo. It is the repo that will hold the cluster config:
 
 ```bash
 git clone https://github.com/philgladman/home-cluster-gitops.git
@@ -125,8 +122,8 @@ helm template argocd charts/argo-cd -f kustomize/argocd/values.yaml --include-cr
 
 ## Step 10.) - NFS driver
 
-- The NFS app is not deployed. `nfs-app.yaml` is commented out in `kustomize/apps/child-apps/kustomization.yaml`.
-- `kustomize/nfs-driver/kube-nfs-server.yaml` still uses the arm image `itsthenetwork/nfs-server-alpine:11-arm`. Do not enable that app on this amd64 node until that image is replaced.
+- The NFS app is disabled in `kustomize/apps/child-apps/kustomization.yaml`.
+- `kustomize/nfs-driver/kube-nfs-server.yaml` uses the ARM image `itsthenetwork/nfs-server-alpine:11-arm` and selects nodes with `disk=disk1`. Keep the app disabled on this amd64 node until you have a compatible image and have verified the node selector.
 
 ## Step 11.) - Configure Samba
 
@@ -168,7 +165,6 @@ helm template argocd charts/argo-cd -f kustomize/argocd/values.yaml --include-cr
 
 ## Step 15.) - Commit changes
 
-- The Application manifests still point at `home-rpi-ArgoCD-stack`, branch `single-node-amd`. Do not change `repoURL` or `targetRevision` until the cutover.
 - Confirm the secret files are still encrypted:
   - `kustomize/samba/smb-credentials.enc.yaml`
   - `kustomize/pihole/pihole-credentials.enc.yaml`
@@ -179,9 +175,13 @@ helm template argocd charts/argo-cd -f kustomize/argocd/values.yaml --include-cr
 
 ## Step 16.) - Deploy apps
 
-- The live Applications are still synced from `home-rpi-ArgoCD-stack`. Do not apply this repo's `kustomize/apps` to the cluster until the cutover.
-- After the cutover, the app-of-apps root is applied with `kubectl apply -k kustomize/apps/parent-app`.
-- Pi-hole DNS is `10.88.0.202`. The router or the clients use that address as DNS.
+On a fresh setup, wait for Argo CD to be ready, then apply the parent Application.
+
+```bash
+kubectl apply -k kustomize/apps/parent-app
+```
+
+Argo CD uses `master-app` to sync the enabled child Applications from `main`. Point the router or clients at the Pi-hole DNS address `10.88.0.202` after the service is ready.
 
 ## Step 17.) - Finish WireGuard setup
 

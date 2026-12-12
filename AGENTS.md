@@ -27,15 +27,16 @@ Conventions for anyone (human or agent) changing this repo.
 - k3s is installed with Traefik and the built-in service load balancer disabled.
 - MetalLB is v0.16.2, in L2 mode, with pool `10.88.0.201-10.88.0.210`. It is applied by hand from `kustomize/metallb`. Do not replace that manifest with an older MetalLB release.
 - Pi-hole DNS is `10.88.0.202`. The ingress address is `10.88.0.203`.
-- ingress-nginx in `kustomize/nginx-ingress` is the Argo CD-managed install: controller v1.9.6, a Deployment, snippet annotations off, and Samba TCP ports 139 and 445. Do not restore the older bootstrap copy, which was controller v1.5.1 as a DaemonSet.
+- Argo CD manages the ingress-nginx Deployment in `kustomize/nginx-ingress`. It runs controller v1.15.1 with snippet annotations disabled and routes Samba on TCP ports 139 and 445.
 - ingress-nginx stays until it is replaced by Istio ambient mode. That replacement happens in this repo, through Argo CD. Do not remove ingress-nginx before that change.
 - Argo CD is installed from chart 10.20.4, which is Argo CD v3.6.4. The KSOPS init container uses `viaductoss/ksops:v4.5.1` and the command `/usr/local/bin/ksops install /custom-tools`. That image is distroless, so do not use a shell command.
-- `master-app` and the child Applications still have `repoURL` set to `https://github.com/philgladman/home-rpi-ArgoCD-stack.git` and `targetRevision` set to `single-node-amd`. Leave those values until the repo owner asks for the cutover to this repo.
+- `master-app` and the child Application manifests use `repoURL: https://github.com/philgladman/home-cluster-gitops.git` and `targetRevision: main`.
 - `nfs-app` is present and commented out in `kustomize/apps/child-apps/kustomization.yaml`. Leave it commented out unless the repo owner asks to enable it.
 - Secrets stay SOPS-encrypted. Never commit a decrypted secret, a kubeconfig, or the k3s node token.
 
 ## Applying manifests
 
 - Do not apply `kustomize/` as a whole when the goal is only MetalLB. Apply `kustomize/metallb` directly.
+- On a fresh setup, wait for Argo CD to be ready, then run `kubectl apply -k kustomize/apps/parent-app`. Argo CD syncs the enabled child Applications through `master-app`.
 - Do not apply `kustomize/nginx-ingress` by hand. Argo CD deploys it.
 - Regenerating a rendered release uses helm template, for example `helm template argocd charts/argo-cd -f kustomize/argocd/values.yaml --include-crds > kustomize/argocd/release.yaml`.
