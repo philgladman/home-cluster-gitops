@@ -9,7 +9,7 @@ The `master-app` and child Application manifests use `https://github.com/philgla
 ## Layout
 
 - `ansible/` is the old 4-Raspberry-Pi bootstrap. It is not the install procedure for this single amd64 node.
-- `charts/` holds the vendored Helm charts. `charts/argo-cd` is chart 10.20.4, which is Argo CD v3.6.4.
+- `charts/` holds the vendored Helm charts. `charts/argo-cd` is chart 10.20.4 (appVersion v3.6.4). Argo CD runs v3.6.7: `global.image.tag` in `kustomize/argocd/values.yaml` overrides the image tag for the Dec 15, 2026 advisories GHSA-32j2-vqvw-hj3m and GHSA-43vj-mr2c-f2gw, and the `import-gpg-key` init container follows the repo-server image through the chart template. The TODO next to the override means removing the override and bumping the chart once an argo-cd chart release ships appVersion v3.6.7 or later.
 - `kustomize/argocd/` is the Argo CD install, including KSOPS. It is applied with kubectl.
 - `kustomize/apps/` is `master-app` and the child Applications.
 - `kustomize/metallb/` is MetalLB v0.16.2 and the pool `10.88.0.201-10.88.0.210`.
@@ -115,8 +115,10 @@ kubectl apply -k kustomize/argocd/.
 - To render it again:
 
 ```bash
-helm template argocd charts/argo-cd -f kustomize/argocd/values.yaml --include-crds --debug > kustomize/argocd/release.yaml
+helm template argocd charts/argo-cd -n argocd -f kustomize/argocd/values.yaml --include-crds --debug > kustomize/argocd/release.yaml
 ```
+
+- Use Helm 3 and keep `-n argocd`. Without them the output does not match the committed `release.yaml` byte for byte: Helm 4 adds blank lines, and without `-n argocd` the namespaces render as `default`.
 
 - KSOPS is `viaductoss/ksops:v4.5.1`. The init container command is `/usr/local/bin/ksops install /custom-tools`. That image has no shell.
 
