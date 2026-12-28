@@ -1,8 +1,4 @@
 argo-cd:
-  # TODO: remove this hardcoded image tag once an argo-cd Helm chart release ships appVersion v3.6.7 or later (https://github.com/argoproj/argo-helm/releases), then bump the chart version and drop this override.
-  global:
-    image:
-      tag: v3.6.7
   configs:
     params:
       server.insecure: true

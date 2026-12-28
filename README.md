@@ -9,7 +9,7 @@ The `master-app` and child Application manifests use `https://github.com/philgla
 ## Layout
 
 - `ansible/` is the old 4-Raspberry-Pi bootstrap. It is not the install procedure for this single amd64 node.
-- `charts/` holds the vendored Helm charts. `charts/argo-cd` is chart 10.20.4 (appVersion v3.6.4). Argo CD runs v3.6.7: `global.image.tag` in `kustomize/argocd/values.yaml` overrides the image tag for the Dec 15, 2026 advisories GHSA-32j2-vqvw-hj3m and GHSA-43vj-mr2c-f2gw, and the `import-gpg-key` init container follows the repo-server image through the chart template. The TODO next to the override means removing the override and bumping the chart once an argo-cd chart release ships appVersion v3.6.7 or later.
+- `charts/` holds the vendored Helm charts. `charts/argo-cd` is chart 10.20.14 (appVersion v3.6.7), so Argo CD runs v3.6.7. The `import-gpg-key` init container follows the repo-server image through the chart template.
 - `kustomize/argocd/` is the Argo CD install, including KSOPS. It is applied with kubectl.
 - `kustomize/apps/` is `master-app` and the child Applications.
 - `kustomize/metallb/` is MetalLB v0.16.2 and the pool `10.88.0.201-10.88.0.210`.
