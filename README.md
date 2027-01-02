@@ -109,8 +109,10 @@ kubectl create secret generic sops-gpg \
 - Deploy it with:
 
 ```bash
-kubectl apply -k kustomize/argocd/.
+kubectl apply --server-side --force-conflicts -k kustomize/argocd/.
 ```
+
+- Use server-side apply. Plain `kubectl apply` fails because the ApplicationSet CRD is too large for the `kubectl.kubernetes.io/last-applied-configuration` annotation.
 
 - To render it again:
 

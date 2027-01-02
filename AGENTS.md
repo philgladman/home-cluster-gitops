@@ -39,4 +39,5 @@ Conventions for anyone (human or agent) changing this repo.
 - Do not apply `kustomize/` as a whole when the goal is only MetalLB. Apply `kustomize/metallb` directly.
 - On a fresh setup, wait for Argo CD to be ready, then run `kubectl apply -k kustomize/apps/parent-app`. Argo CD syncs the enabled child Applications through `master-app`.
 - Do not apply `kustomize/nginx-ingress` by hand. Argo CD deploys it.
+- Apply Argo CD with `kubectl apply --server-side --force-conflicts -k kustomize/argocd/`. Plain `kubectl apply` fails because the ApplicationSet CRD exceeds the annotation size limit.
 - Regenerating a rendered release uses helm template, for example `helm template argocd charts/argo-cd -n argocd -f kustomize/argocd/values.yaml --include-crds > kustomize/argocd/release.yaml`. Use Helm 3 and keep `-n argocd`; without them the output does not match the committed `kustomize/argocd/release.yaml` byte for byte.
